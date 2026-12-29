@@ -1,3 +1,5 @@
+import secrets
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
@@ -95,15 +97,19 @@ def test_persistence_failure_replay_and_exports(settings):
         assert c.get("/api/analytics").json()["resolved"] == 1
 
 
+OWNER_PASSWORD = secrets.token_urlsafe(24)
+USER_PASSWORD = secrets.token_urlsafe(24)
+
+
 def test_accounts_and_validation(settings):
     from pydantic import SecretStr
 
-    settings.owner_password = SecretStr("local-owner-test")
+    settings.owner_password = SecretStr(OWNER_PASSWORD)
     with TestClient(app_factory(settings, False)) as c:
         assert c.post("/api/session", json={}).status_code == 401
         assert (
             c.post(
-                "/api/session", json={"name": "owner", "password": "local-owner-test"}
+                "/api/session", json={"name": "owner", "password": OWNER_PASSWORD}
             ).status_code
             == 200
         )
@@ -124,7 +130,7 @@ def test_accounts_and_validation(settings):
             assert (
                 c.post(
                     "/api/users",
-                    json={"name": role, "role": role, "password": "test-password"},
+                    json={"name": role, "role": role, "password": USER_PASSWORD},
                 ).status_code
                 == 200
             )
@@ -132,7 +138,7 @@ def test_accounts_and_validation(settings):
         for role in ("Viewer", "Operator"):
             assert (
                 c.post(
-                    "/api/session", json={"name": role, "password": "test-password"}
+                    "/api/session", json={"name": role, "password": USER_PASSWORD}
                 ).status_code
                 == 200
             )
